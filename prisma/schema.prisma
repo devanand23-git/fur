@@ -1,0 +1,67 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// A furniture product in the catalog. Every physical item exists exactly
+/// once here (e.g. "Oxford Sofa") — colour/fabric/finish options live on
+/// the related Variant rows, never as separate Product rows.
+model Product {
+  id           Int       @id @default(autoincrement())
+  /// SEO-friendly URL segment, e.g. "oxford-sofa" -> /product/oxford-sofa.
+  /// Also what the printed QR sticker encodes.
+  slug         String    @unique
+  name         String
+  category     String
+  description  String?
+  price        Int
+  /// Free-form dimensions string, e.g. `84"W x 36"D x 32"H`.
+  dimensions   String?
+  /// Free-form materials summary, e.g. "Solid teak frame, cotton upholstery".
+  materials    String?
+  /// Main hero/display image shown in the catalog grid and as the default
+  /// product page image before a variant is selected.
+  imageUrl     String
+  deliveryDays Int?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  variants     Variant[]
+
+  @@index([category])
+  @@index([price])
+}
+
+/// A single colour/fabric/finish option of a Product. The admin uploads
+/// each variant image manually — there is no AI-generated colour swapping.
+model Variant {
+  id         Int      @id @default(autoincrement())
+  productId  Int
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  colorName  String
+  /// Optional swatch hex code, e.g. "#3B5C8A", used for colour-pill UI.
+  colorCode  String?
+  imageUrl   String
+  fabricType String?
+  woodFinish String?
+  inStock    Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  @@index([productId])
+}
+
+/// A captured sales lead from the Telegram assistant.
+model Lead {
+  id        Int      @id @default(autoincrement())
+  chatId    String
+  name      String
+  phone     String
+  interest  String?
+  createdAt DateTime @default(now())
+
+  @@index([chatId])
+  @@index([createdAt])
+}
